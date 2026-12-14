@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "automjeku-tmp",
-    "slug": "automjeku-tmp",
+    "name": "AutoMjeku",
+    "slug": "automjeku",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
