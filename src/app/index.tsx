@@ -1,12 +1,16 @@
 import { Redirect, router } from 'expo-router';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../components/Button';
+import { StatusCard } from '../components/StatusCard';
 import { FUEL_LABELS, useCar } from '../lib/car';
+import { useScan } from '../lib/scan';
+import { overallStatus } from '../lib/status';
 import { colors, radius, spacing } from '../theme';
 
 export default function HomeScreen() {
   const { car, loading } = useCar();
+  const { lastScan } = useScan();
 
   if (loading) {
     return (
@@ -28,22 +32,32 @@ export default function HomeScreen() {
         <Text style={styles.carDetails}>
           {car.year} · {FUEL_LABELS[car.fuel]}
         </Text>
-        <Text style={styles.status}>Ende pa diagnostikim</Text>
+        {!lastScan && <Text style={styles.status}>Ende pa diagnostikim</Text>}
         <Text style={styles.link} accessibilityRole="link" onPress={() => router.push('/setup')}>
           Ndrysho makinën
         </Text>
       </View>
 
+      {lastScan && (
+        <View style={styles.lastScan}>
+          <StatusCard
+            status={overallStatus(lastScan)}
+            detail={`Skanimi i fundit: ${new Date(lastScan.scannedAt).toLocaleDateString('sq-AL')}`}
+          />
+          <Text
+            style={styles.link}
+            accessibilityRole="link"
+            onPress={() => router.push('/scan-results')}>
+            Shiko rezultatin e fundit
+          </Text>
+        </View>
+      )}
+
       <View style={styles.actions}>
         <Button
           label="Skano me pajisjen"
           hint="Lidhu me pajisjen AutoMjeku përmes Bluetooth"
-          onPress={() =>
-            Alert.alert(
-              'Së shpejti',
-              'Lidhja me pajisjen AutoMjeku vjen në versionin e ardhshëm. Tani për tani mund ta shkruash kodin vetë.'
-            )
-          }
+          onPress={() => router.push('/scan')}
         />
         <Button
           label="Kontrollo pa pajisje"
@@ -75,6 +89,7 @@ const styles = StyleSheet.create({
   carDetails: { fontSize: 16, color: colors.textMuted },
   status: { marginTop: spacing.sm, fontSize: 15, color: colors.text },
   link: { marginTop: spacing.sm, fontSize: 15, color: colors.primary, fontWeight: '600' },
+  lastScan: { gap: spacing.xs },
   actions: { gap: spacing.sm + 4 },
   footnote: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
 });
