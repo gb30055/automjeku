@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { Button } from '../components/Button';
 import { COMMON_MAKES, FUEL_LABELS, useCar, type FuelType } from '../lib/car';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 const OTHER_MAKE = 'Tjetër';
 const CURRENT_YEAR = new Date().getFullYear();
@@ -37,7 +37,10 @@ export default function SetupScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled">
       <Text style={styles.intro}>
         Na trego për makinën tënde, që shpjegimet të jenë për makinën tënde.
       </Text>
@@ -51,6 +54,9 @@ export default function SetupScreen() {
       {make === OTHER_MAKE && (
         <TextInput
           style={styles.input}
+          placeholderTextColor={colors.textFaint}
+          keyboardAppearance="dark"
+          selectionColor={colors.accent}
           placeholder="Shkruaj markën"
           value={customMake}
           onChangeText={setCustomMake}
@@ -61,6 +67,9 @@ export default function SetupScreen() {
       <Text style={styles.label}>Modeli</Text>
       <TextInput
         style={styles.input}
+          placeholderTextColor={colors.textFaint}
+          keyboardAppearance="dark"
+          selectionColor={colors.accent}
         placeholder="p.sh. Golf 7, Passat, Yaris"
         value={model}
         onChangeText={setModel}
@@ -70,6 +79,9 @@ export default function SetupScreen() {
       <Text style={styles.label}>Viti</Text>
       <TextInput
         style={styles.input}
+          placeholderTextColor={colors.textFaint}
+          keyboardAppearance="dark"
+          selectionColor={colors.accent}
         placeholder="p.sh. 2016"
         keyboardType="number-pad"
         maxLength={4}
@@ -96,7 +108,9 @@ export default function SetupScreen() {
         </Text>
       )}
 
-      <Button label="Ruaj makinën" onPress={onSave} />
+      <View style={styles.save}>
+        <Button label="Ruaj makinën" onPress={onSave} />
+      </View>
     </ScrollView>
   );
 }
@@ -114,31 +128,37 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.sm, paddingBottom: spacing.xl },
-  intro: { fontSize: 16, color: colors.textMuted, marginBottom: spacing.sm },
-  label: { fontSize: 15, fontWeight: '600', color: colors.text, marginTop: spacing.md },
+  container: { padding: spacing.md, gap: spacing.sm, paddingBottom: spacing.xxl },
+  intro: { ...type.subhead, color: colors.textMuted, marginBottom: spacing.sm },
+  label: {
+    ...type.footnote,
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.xs,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 15, color: colors.text },
-  chipTextSelected: { color: colors.onPrimary, fontWeight: '600' },
+  chipSelected: { backgroundColor: 'rgba(255, 162, 0, 0.16)', borderColor: colors.accent },
+  chipText: { ...type.subhead, color: colors.text },
+  chipTextSelected: { color: colors.accent, fontWeight: '600' },
   input: {
     minHeight: 48,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
     fontSize: 17,
     color: colors.text,
   },
-  error: { color: '#A11A1A', fontSize: 15, marginTop: spacing.sm },
+  error: { ...type.subhead, color: colors.accent, marginTop: spacing.sm },
+  save: { marginTop: spacing.lg },
 });

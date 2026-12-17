@@ -1,22 +1,42 @@
-import type { Urgency } from './lib/codes';
+import type { CarStatus } from './lib/status';
 
+/**
+ * Brand: a calm, dark dashboard. Amber is the warning lamp, so it is kept for
+ * the one thing that needs attention on each screen. Values follow the iOS
+ * dark system colors so the app feels native.
+ */
 export const colors = {
-  background: '#F5F6F8',
-  surface: '#FFFFFF',
-  text: '#14171F',
-  textMuted: '#5B6270',
-  border: '#DDE1E7',
-  primary: '#0B5FFF',
-  onPrimary: '#FFFFFF',
+  background: '#000000',
+  surface: '#1C1C1E',
+  surfaceRaised: '#2C2C2E',
+  text: '#FFFFFF',
+  textMuted: 'rgba(235, 235, 245, 0.6)',
+  textFaint: 'rgba(235, 235, 245, 0.3)',
+  separator: 'rgba(84, 84, 88, 0.65)',
+  accent: '#FFA200',
+  onAccent: '#1A1000',
+  ok: '#30D158',
+  stop: '#FF453A',
 };
 
-export const urgencyColors: Record<Urgency, { background: string; text: string }> = {
-  stop: { background: '#FDE8E8', text: '#A11A1A' },
-  soon: { background: '#FFF4D6', text: '#7A5200' },
-  monitor: { background: '#E3F4E8', text: '#1B6B34' },
+/** One color per car status. "monitor" stays neutral so amber keeps its meaning. */
+export const statusColors: Record<CarStatus, { tint: string; background: string }> = {
+  ok: { tint: colors.ok, background: 'rgba(48, 209, 88, 0.16)' },
+  monitor: { tint: '#C7C7CC', background: 'rgba(199, 199, 204, 0.14)' },
+  soon: { tint: colors.accent, background: 'rgba(255, 162, 0, 0.16)' },
+  stop: { tint: colors.stop, background: 'rgba(255, 69, 58, 0.18)' },
 };
 
-export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
-export const radius = { md: 12, lg: 16 };
+export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 };
+export const radius = { sm: 10, md: 14, lg: 22 };
 
-export const okColors = { background: '#E3F4E8', text: '#1B6B34' };
+/** iOS text styles (points). */
+export const type = {
+  largeTitle: { fontSize: 34, fontWeight: '700' as const, letterSpacing: 0.4 },
+  title1: { fontSize: 28, fontWeight: '700' as const },
+  title2: { fontSize: 22, fontWeight: '700' as const },
+  headline: { fontSize: 17, fontWeight: '600' as const },
+  body: { fontSize: 17, lineHeight: 24 },
+  subhead: { fontSize: 15, lineHeight: 20 },
+  footnote: { fontSize: 13, lineHeight: 18 },
+};

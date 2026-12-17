@@ -1,17 +1,17 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  /** primary: the one filled button per screen. secondary: grey fill. plain: text only. */
+  variant?: 'primary' | 'secondary' | 'plain';
   disabled?: boolean;
   hint?: string;
 }
 
 export function Button({ label, onPress, variant = 'primary', disabled, hint }: ButtonProps) {
-  const primary = variant === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
@@ -21,12 +21,11 @@ export function Button({ label, onPress, variant = 'primary', disabled, hint }: 
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        primary ? styles.primary : styles.secondary,
-        (pressed || disabled) && styles.dimmed,
+        styles[variant],
+        pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}>
-      <Text style={[styles.label, primary ? styles.primaryLabel : styles.secondaryLabel]}>
-        {label}
-      </Text>
+      <Text style={[styles.label, labelStyles[variant]]}>{label}</Text>
     </Pressable>
   );
 }
@@ -39,10 +38,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primary: { backgroundColor: colors.primary },
-  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  dimmed: { opacity: 0.6 },
-  label: { fontSize: 17, fontWeight: '600' },
-  primaryLabel: { color: colors.onPrimary },
-  secondaryLabel: { color: colors.text },
+  primary: { backgroundColor: colors.accent },
+  secondary: { backgroundColor: colors.surfaceRaised },
+  plain: { minHeight: 44 },
+  pressed: { opacity: 0.7 },
+  disabled: { opacity: 0.4 },
+  label: { ...type.headline },
+});
+
+const labelStyles = StyleSheet.create({
+  primary: { color: colors.onAccent },
+  secondary: { color: colors.text },
+  plain: { color: colors.accent },
 });
