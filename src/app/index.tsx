@@ -1,18 +1,20 @@
 import { Redirect, router } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
 import { Row, Section } from '../components/List';
-import { StatusLamp } from '../components/StatusCard';
+import { Gauges } from '../components/Gauges';
+import { StatusCard } from '../components/StatusCard';
 import { FUEL_LABELS, useCar } from '../lib/car';
+import { formatDay } from '../lib/dates';
 import { useScan } from '../lib/scan';
-import { overallStatus, STATUS_TEXT } from '../lib/status';
+import { overallStatus, verdictReason } from '../lib/status';
 import { colors, radius, spacing, type } from '../theme';
 
 export default function HomeScreen() {
   const { car, loading } = useCar();
-  const { lastScan } = useScan();
+  const { lastScan, history } = useScan();
   const insets = useSafeAreaInsets();
 
   if (loading) {
@@ -25,8 +27,7 @@ export default function HomeScreen() {
 
   if (!car) return <Redirect href="/setup" />;
 
-  const codeCount = lastScan?.codes.length ?? 0;
-  const scannedOn = lastScan && new Date(lastScan.scannedAt).toLocaleDateString('sq-AL');
+  const scannedOn = lastScan && formatDay(lastScan.scannedAt);
 
   return (
     <View style={styles.screen}>
@@ -46,15 +47,25 @@ export default function HomeScreen() {
         </View>
 
         {lastScan ? (
-          <Section title="Skanimi i fundit">
-            <Row
-              title={STATUS_TEXT[overallStatus(lastScan)]}
-              subtitle={`${codeCount === 0 ? 'Asnjë kod gabimi' : `${codeCount} ${codeCount === 1 ? 'kod gabimi' : 'kode gabimi'}`} · ${scannedOn}`}
-              leading={<StatusLamp status={overallStatus(lastScan)} />}
-              onPress={() => router.push('/scan-results')}
-              hint="Hap rezultatin e skanimit të fundit"
-            />
-          </Section>
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Hap rezultatin e skanimit të fundit"
+              onPress={() => router.push({ pathname: '/scan-results', params: { id: lastScan.id } })}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <StatusCard status={overallStatus(lastScan)} detail={verdictReason(lastScan)} />
+            </Pressable>
+            <Gauges readings={lastScan.readings} fuel={car.fuel} />
+            <Section>
+              <Row
+                title="Historiku"
+                subtitle={`Skanimi i fundit: ${scannedOn}`}
+                detail={`${history.length}`}
+                onPress={() => router.push('/history')}
+                hint="Shiko të gjitha skanimet dhe riparimet"
+              />
+            </Section>
+          </>
         ) : (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>Ende pa diagnostikim</Text>
@@ -107,6 +118,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
   emptyTitle: { ...type.headline, color: colors.text },
   emptyText: { ...type.subhead, color: colors.textMuted, textAlign: 'center' },
+  pressed: { opacity: 0.8 },
   footnote: { ...type.footnote, color: colors.textFaint, textAlign: 'center', paddingHorizontal: spacing.md },
   bottomBar: {
     paddingHorizontal: spacing.md,

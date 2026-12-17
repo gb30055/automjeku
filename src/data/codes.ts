@@ -317,6 +317,20 @@ export const CODES: FaultCode[] = [
     reviewed: false,
   },
   {
+    code: 'P0524',
+    title: 'Presioni i vajit është shumë i ulët',
+    meaning: 'Motori nuk po merr vaj me presionin e duhur. Pjesët e motorit mund të fërkohen pa vaj.',
+    causes: [
+      'Nivel i ulët i vajit',
+      'Pompa e vajit e dobësuar',
+      'Sensori i presionit të vajit me defekt',
+      'Filtër vaji i bllokuar',
+    ],
+    urgency: 'stop',
+    askMechanic: ['A e keni matur presionin e vajit me manometër?'],
+    reviewed: false,
+  },
+  {
     code: 'P0562',
     title: 'Tension i ulët i sistemit elektrik',
     meaning: 'Tensioni i baterisë ose i rrymës është më i ulët se normalja.',

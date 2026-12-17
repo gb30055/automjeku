@@ -19,10 +19,13 @@ export const colors = {
   stop: '#FF453A',
 };
 
-/** One color per car status. "monitor" stays neutral so amber keeps its meaning. */
+/**
+ * Traffic-light verdict: green = safe to drive (no codes, or only minor ones),
+ * amber = get it checked within days, red = stop now.
+ */
 export const statusColors: Record<CarStatus, { tint: string; background: string }> = {
   ok: { tint: colors.ok, background: 'rgba(48, 209, 88, 0.16)' },
-  monitor: { tint: '#C7C7CC', background: 'rgba(199, 199, 204, 0.14)' },
+  monitor: { tint: colors.ok, background: 'rgba(48, 209, 88, 0.16)' },
   soon: { tint: colors.accent, background: 'rgba(255, 162, 0, 0.16)' },
   stop: { tint: colors.stop, background: 'rgba(255, 69, 58, 0.18)' },
 };

@@ -1,0 +1,72 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '../components/Button';
+import { createSimulatedAdapter, CLEAR_STEPS, scenarioById } from '../lib/obd/simulator';
+import { useScan } from '../lib/scan';
+import { colors, radius, spacing, type } from '../theme';
+
+/** Clear the codes after a repair, then read them again: if they come back, the fault is still there. */
+export default function VerifyScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { scanById, saveScan } = useScan();
+  const scan = scanById(id ?? '');
+  const [step, setStep] = useState<string | null>(null);
+
+  const run = async () => {
+    const scenario = scenarioById(scan?.scenarioId);
+    if (!scenario) return;
+    setStep(CLEAR_STEPS[0]);
+    const check = await createSimulatedAdapter(scenario).clearAndRescan(setStep);
+    await saveScan(check);
+    router.replace({ pathname: '/scan-results', params: { id: check.id, fresh: '1' } });
+  };
+
+  if (step) {
+    const current = Math.max(0, CLEAR_STEPS.indexOf(step));
+    return (
+      <View style={styles.progress}>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={styles.progressTitle} accessibilityLiveRegion="polite">
+          {step.replace('…', '')}
+        </Text>
+        <Text style={styles.muted}>
+          Hapi {current + 1} nga {CLEAR_STEPS.length}
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.container}>
+      <Text style={styles.title}>A u rregullua vërtet?</Text>
+      <Text style={styles.body}>
+        Pasi mekaniku e kreu riparimin, fshiji kodet dhe lëre AutoMjeku t’i lexojë përsëri. Nëse
+        problemi është rregulluar, kodet nuk kthehen.
+      </Text>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Para se të fillosh</Text>
+        <Text style={styles.body}>• Makina ndezur dhe pajisja e lidhur</Text>
+        <Text style={styles.body}>• Riparimi i përfunduar</Text>
+        <Text style={styles.note}>
+          Disa probleme shfaqen vetëm pas disa ditësh ngasje. Skano përsëri pas një jave për siguri.
+        </Text>
+      </View>
+      <Button label="Fshi kodet dhe rikontrollo" onPress={run} disabled={!scan} />
+      <Button label="Anulo" variant="plain" onPress={() => router.back()} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: spacing.lg, gap: spacing.md },
+  title: { ...type.title1, color: colors.text },
+  body: { ...type.body, color: colors.text },
+  muted: { ...type.subhead, color: colors.textMuted },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm, marginVertical: spacing.sm },
+  cardTitle: { ...type.headline, color: colors.text },
+  note: { ...type.footnote, color: colors.textMuted, marginTop: spacing.xs },
+  progress: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg, backgroundColor: colors.background },
+  progressTitle: { ...type.title2, color: colors.text, textAlign: 'center' },
+});

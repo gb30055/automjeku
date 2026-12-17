@@ -30,6 +30,10 @@ export default function RootLayout() {
             name="scan-results"
             options={{ title: 'Rezultati', headerLargeTitleEnabled: true, headerBackVisible: false }}
           />
+          <Stack.Screen name="advanced" options={{ title: 'Të dhëna të avancuara' }} />
+          <Stack.Screen name="history" options={{ title: 'Historiku', headerLargeTitleEnabled: true }} />
+          <Stack.Screen name="verify" options={{ title: '', presentation: 'modal' }} />
+          <Stack.Screen name="repair" options={{ title: 'Shëno riparimin', presentation: 'modal' }} />
         </Stack>
       </ScanProvider>
     </CarProvider>
