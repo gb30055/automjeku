@@ -1,16 +1,20 @@
-import { Redirect, router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Redirect, router, Stack } from 'expo-router';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
+import { Row, Section } from '../components/List';
 import { StatusCard } from '../components/StatusCard';
-import { UrgencyBadge } from '../components/UrgencyBadge';
-import { lookupCode } from '../lib/codes';
+import { SystemIcon } from '../components/SystemIcon';
+import { URGENCY_LABELS, lookupCode } from '../lib/codes';
 import { useScan } from '../lib/scan';
 import { codeUrgency, overallStatus, sortByUrgency } from '../lib/status';
-import { colors, radius, spacing } from '../theme';
+import { SYSTEM_LABELS, systemForCode } from '../lib/systems';
+import { colors, spacing, statusColors } from '../theme';
 
 export default function ScanResultsScreen() {
   const { lastScan } = useScan();
+  const insets = useSafeAreaInsets();
   if (!lastScan) return <Redirect href="/" />;
 
   const status = overallStatus(lastScan);
@@ -18,62 +22,68 @@ export default function ScanResultsScreen() {
   const { coolantTempC, rpm, batteryVoltage } = lastScan.readings;
   const scannedAt = new Date(lastScan.scannedAt).toLocaleString('sq-AL');
 
+  const detail = [
+    codes.length === 0
+      ? 'Asnjë kod gabimi. Mund të ngasësh pa merak.'
+      : `${codes.length} ${codes.length === 1 ? 'kod gabimi' : 'kode gabimi'}`,
+    lastScan.milOn ? 'Drita e motorit është e ndezur' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <StatusCard
-        status={status}
-        detail={
-          codes.length === 0
-            ? 'Asnjë kod gabimi'
-            : `${codes.length} ${codes.length === 1 ? 'kod gabimi' : 'kode gabimi'}`
-        }
+    <View style={styles.screen}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Button label="U krye" variant="plain" onPress={() => router.dismissTo('/')} />
+          ),
+        }}
       />
-      <Text style={styles.meta}>
-        {scannedAt}
-        {lastScan.simulated ? ' · Skanim demo' : ''}
-        {lastScan.milOn ? ' · Drita e motorit e ndezur' : ''}
-      </Text>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + spacing.xl }]}>
+        <StatusCard status={status} detail={detail} />
 
-      {codes.length > 0 && (
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            Kodet e gabimeve
-          </Text>
-          {codes.map((code) => {
-            const info = lookupCode(code);
-            return (
-              <Pressable
-                key={code}
-                accessibilityRole="button"
-                accessibilityHint="Hap shpjegimin e kodit"
-                onPress={() => router.push({ pathname: '/code/[code]', params: { code } })}
-                style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-                <View style={styles.rowText}>
-                  <Text style={styles.code}>{code}</Text>
-                  <Text style={styles.rowTitle}>
-                    {info?.entry?.title ?? info?.subsystem ?? info?.system ?? 'Kod i panjohur'}
-                  </Text>
-                  <UrgencyBadge urgency={codeUrgency(code)} />
-                </View>
-                <Text style={styles.chevron}>›</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
+        {codes.length > 0 && (
+          <Section title="Çfarë gjetëm" footer="Prek një problem për shpjegimin dhe pyetjet për mekanikun.">
+            {codes.map((code) => {
+              const info = lookupCode(code);
+              const system = systemForCode(code);
+              const urgency = codeUrgency(code);
+              return (
+                <Row
+                  key={code}
+                  title={info?.entry?.title ?? SYSTEM_LABELS[system]}
+                  subtitle={`${code} · ${URGENCY_LABELS[urgency]}`}
+                  leading={
+                    <View>
+                      <SystemIcon system={system} size={48} />
+                      <View style={[styles.urgencyDot, { backgroundColor: statusColors[urgency].tint }]} />
+                    </View>
+                  }
+                  onPress={() => router.push({ pathname: '/code/[code]', params: { code } })}
+                  hint="Hap shpjegimin e kodit"
+                />
+              );
+            })}
+          </Section>
+        )}
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Të dhënat live
+        <Section title="Të dhënat live">
+          <Reading label="Temperatura e motorit" value={coolantTempC} unit="°C" warnAbove={105} />
+          <Reading label="Xhiro e motorit" value={rpm} unit="rpm" />
+          <Reading label="Tensioni i baterisë" value={batteryVoltage} unit="V" warnBelow={12.4} />
+        </Section>
+
+        <Text style={styles.meta}>
+          {scannedAt}
+          {lastScan.simulated ? ' · Skanim demo' : ''}
         </Text>
-        <Reading label="Temperatura e motorit" value={coolantTempC} unit="°C" warnAbove={105} />
-        <Reading label="Xhiro e motorit" value={rpm} unit="rpm" />
-        <Reading label="Tensioni i baterisë" value={batteryVoltage} unit="V" warnBelow={12.4} />
-      </View>
 
-      <Button label="Skano përsëri" onPress={() => router.replace('/scan')} />
-      <Button label="Kthehu në fillim" variant="secondary" onPress={() => router.dismissTo('/')} />
-    </ScrollView>
+        <Button label="Skano përsëri" variant="secondary" onPress={() => router.replace('/scan')} />
+      </ScrollView>
+    </View>
   );
 }
 
@@ -94,34 +104,26 @@ function Reading({
     value !== undefined &&
     ((warnAbove !== undefined && value > warnAbove) || (warnBelow !== undefined && value < warnBelow));
   return (
-    <View style={styles.reading}>
-      <Text style={styles.readingLabel}>{label}</Text>
-      <Text style={[styles.readingValue, warn && styles.readingWarn]}>
-        {value === undefined ? '–' : `${value} ${unit}`}
-      </Text>
-    </View>
+    <Row
+      title={label}
+      detail={value === undefined ? '–' : `${warn ? '! ' : ''}${value} ${unit}`}
+      detailColor={warn ? colors.accent : undefined}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
-  meta: { fontSize: 13, color: colors.textMuted, marginTop: -spacing.sm },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.sm + 4,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+  screen: { flex: 1, backgroundColor: colors.background },
+  container: { padding: spacing.md, gap: spacing.lg },
+  urgencyDot: {
+    position: 'absolute',
+    right: -2,
+    top: -2,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.surface,
   },
-  pressed: { opacity: 0.6 },
-  rowText: { flex: 1, gap: spacing.xs + 2 },
-  code: { fontSize: 13, fontWeight: '700', color: colors.textMuted, letterSpacing: 1 },
-  rowTitle: { fontSize: 16, color: colors.text, fontWeight: '600' },
-  chevron: { fontSize: 28, color: colors.textMuted, paddingLeft: spacing.sm },
-  reading: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.xs },
-  readingLabel: { fontSize: 15, color: colors.textMuted },
-  readingValue: { fontSize: 15, fontWeight: '600', color: colors.text },
-  readingWarn: { color: '#A11A1A' },
+  meta: { fontSize: 13, color: colors.textFaint, textAlign: 'center' },
 });

@@ -61,7 +61,8 @@ export const SCENARIOS: SimulatedScenario[] = [
   },
 ];
 
-const STEPS = [
+/** The steps a scan walks through, shown to the driver as a checklist. */
+export const SCAN_STEPS = [
   'Duke u lidhur me pajisjen…',
   'Duke u lidhur me kompjuterin e makinës…',
   'Duke lexuar kodet e gabimeve…',
@@ -74,7 +75,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function createSimulatedAdapter(scenario: SimulatedScenario, stepMs = 900): ObdAdapter {
   return {
     async scan(onProgress) {
-      for (const step of STEPS) {
+      for (const step of SCAN_STEPS) {
         onProgress(step);
         await wait(stepMs);
       }

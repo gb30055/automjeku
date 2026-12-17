@@ -9,22 +9,28 @@ export default function RootLayout() {
   return (
     <CarProvider>
       <ScanProvider>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.background },
-          headerShadowVisible: false,
-          headerTintColor: colors.text,
-          contentStyle: { backgroundColor: colors.background },
-          headerBackTitle: 'Kthehu',
-        }}>
-        <Stack.Screen name="index" options={{ title: 'AutoMjeku' }} />
-        <Stack.Screen name="setup" options={{ title: 'Makina ime' }} />
-        <Stack.Screen name="check" options={{ title: 'Kontrollo një kod' }} />
-        <Stack.Screen name="code/[code]" options={{ title: 'Kodi i gabimit' }} />
-        <Stack.Screen name="scan" options={{ title: 'Skanimi' }} />
-        <Stack.Screen name="scan-results" options={{ title: 'Rezultati' }} />
-      </Stack>
+        <StatusBar style="light" />
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: colors.background },
+            headerShadowVisible: false,
+            headerLargeTitleShadowVisible: false,
+            headerTintColor: colors.accent,
+            headerTitleStyle: { color: colors.text },
+            headerLargeTitleStyle: { color: colors.text },
+            contentStyle: { backgroundColor: colors.background },
+            headerBackButtonDisplayMode: 'minimal',
+          }}>
+          <Stack.Screen name="index" options={{ title: 'AutoMjeku', headerLargeTitleEnabled: true }} />
+          <Stack.Screen name="setup" options={{ title: 'Makina ime' }} />
+          <Stack.Screen name="check" options={{ title: 'Kod nga mekaniku' }} />
+          <Stack.Screen name="code/[code]" options={{ title: '' }} />
+          <Stack.Screen name="scan" options={{ title: 'Skanimi' }} />
+          <Stack.Screen
+            name="scan-results"
+            options={{ title: 'Rezultati', headerLargeTitleEnabled: true, headerBackVisible: false }}
+          />
+        </Stack>
       </ScanProvider>
     </CarProvider>
   );
