@@ -1,4 +1,4 @@
-import type { LiveReadings, ObdAdapter } from './types';
+import type { LiveReadings, ObdAdapter, ScanResult } from './types';
 
 export interface SimulatedScenario {
   id: string;
@@ -6,7 +6,10 @@ export interface SimulatedScenario {
   description: string;
   codes: string[];
   milOn: boolean;
+  milFlashing?: boolean;
   readings: LiveReadings;
+  /** Codes that come back after clearing, because the fault was not really fixed. */
+  returnsAfterClear?: string[];
 }
 
 /** Test cars that cover each urgency level and the most common Kosovo cases. */
@@ -17,7 +20,7 @@ export const SCENARIOS: SimulatedScenario[] = [
     description: 'Asnjë kod gabimi, të gjitha vlerat normale.',
     codes: [],
     milOn: false,
-    readings: { coolantTempC: 90, rpm: 780, batteryVoltage: 14.1 },
+    readings: { coolantTempC: 90, rpm: 780, batteryVoltage: 14.1, dpfSootPercent: 18, dpfKmSinceRegen: 140 },
   },
   {
     id: 'diesel-dpf',
@@ -25,22 +28,24 @@ export const SCENARIOS: SimulatedScenario[] = [
     description: 'Golf ose Passat me naftë që ngaset shumë në qytet.',
     codes: ['P2463', 'P0401'],
     milOn: true,
-    readings: { coolantTempC: 88, rpm: 820, batteryVoltage: 13.9 },
+    readings: { coolantTempC: 88, rpm: 820, batteryVoltage: 13.9, dpfSootPercent: 92, dpfKmSinceRegen: 1240 },
   },
   {
     id: 'misfire',
     name: 'Motori dridhet',
-    description: 'Ndezje e gabuar në cilindrin 2 dhe përzierje e varfër.',
+    description: 'Drita e motorit pulson: ndezje e gabuar në cilindrin 2.',
     codes: ['P0302', 'P0171'],
     milOn: true,
+    milFlashing: true,
     readings: { coolantTempC: 91, rpm: 690, batteryVoltage: 14.0 },
   },
   {
     id: 'catalyst',
     name: 'Katalizatori',
-    description: 'Kodi që mekanikët shpesh e përdorin për të shitur një katalizator të ri.',
+    description: 'Pas “riparimit” kodi kthehet: provo fshirjen dhe rikontrollin.',
     codes: ['P0420'],
     milOn: true,
+    returnsAfterClear: ['P0420'],
     readings: { coolantTempC: 89, rpm: 760, batteryVoltage: 14.2 },
   },
   {
@@ -50,6 +55,14 @@ export const SCENARIOS: SimulatedScenario[] = [
     codes: ['P0217', 'P0480'],
     milOn: true,
     readings: { coolantTempC: 118, rpm: 800, batteryVoltage: 13.8 },
+  },
+  {
+    id: 'oil',
+    name: 'Presion i ulët i vajit',
+    description: 'Drita e vajit: duhet ndalur menjëherë.',
+    codes: ['P0524'],
+    milOn: true,
+    readings: { coolantTempC: 93, rpm: 760, batteryVoltage: 14.0 },
   },
   {
     id: 'unknown',
@@ -69,7 +82,49 @@ export const SCAN_STEPS = [
   'Duke lexuar të dhënat live…',
 ];
 
+const CLEAR_STEPS = [
+  'Duke fshirë kodet e gabimeve…',
+  'Duke rinisur kompjuterin e makinës…',
+  'Duke lexuar kodet përsëri…',
+];
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Extra engine values for the advanced view, derived from the scenario so they look plausible. */
+function fullReadings(scenario: SimulatedScenario): LiveReadings {
+  const lean = scenario.codes.includes('P0171');
+  return {
+    intakeTempC: 24,
+    engineLoadPercent: 21,
+    shortFuelTrimPercent: lean ? 9.4 : 1.6,
+    longFuelTrimPercent: lean ? 14.8 : -2.3,
+    mafGramsPerSecond: 3.4,
+    speedKmh: 0,
+    ...scenario.readings,
+  };
+}
+
+let nextId = 0;
+const newId = () => `${Date.now().toString(36)}-${(nextId++).toString(36)}`;
+
+function result(scenario: SimulatedScenario, codes: string[], kind: ScanResult['kind']): ScanResult {
+  const readings = fullReadings(scenario);
+  return {
+    id: newId(),
+    codes,
+    milOn: codes.length > 0 && scenario.milOn,
+    milFlashing: codes.length > 0 && scenario.milFlashing,
+    readings,
+    freezeFrame: codes[0]
+      ? { code: codes[0], readings: { ...readings, rpm: 2140, speedKmh: 64, engineLoadPercent: 58 } }
+      : undefined,
+    protocol: 'ISO 15765-4 CAN (11 bit, 500 kbaud)',
+    scannedAt: new Date().toISOString(),
+    simulated: true,
+    scenarioId: scenario.id,
+    kind,
+  };
+}
 
 /** Pretends to be a dongle: walks through the real scan steps, then returns the scenario. */
 export function createSimulatedAdapter(scenario: SimulatedScenario, stepMs = 900): ObdAdapter {
@@ -79,13 +134,20 @@ export function createSimulatedAdapter(scenario: SimulatedScenario, stepMs = 900
         onProgress(step);
         await wait(stepMs);
       }
-      return {
-        codes: [...scenario.codes],
-        milOn: scenario.milOn,
-        readings: { ...scenario.readings },
-        scannedAt: new Date().toISOString(),
-        simulated: true,
-      };
+      return result(scenario, [...scenario.codes], 'scan');
+    },
+    async clearAndRescan(onProgress) {
+      for (const step of CLEAR_STEPS) {
+        onProgress(step);
+        await wait(stepMs);
+      }
+      return result(scenario, [...(scenario.returnsAfterClear ?? [])], 'check');
     },
   };
+}
+
+export { CLEAR_STEPS };
+
+export function scenarioById(id: string | undefined): SimulatedScenario | undefined {
+  return SCENARIOS.find((s) => s.id === id);
 }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { ALL_CODES } from '../data/codes';
 import { SCENARIOS, createSimulatedAdapter } from './obd/simulator';
-import { overallStatus, sortByUrgency } from './status';
+import { codeUrgencyInScan, overallStatus, sortByUrgency, verdictReason } from './status';
 
 test('a scan with no codes is ok', () => {
   assert.equal(overallStatus({ codes: [] }), 'ok');
@@ -35,4 +35,29 @@ test('simulated adapter reports progress and returns the scenario', async () => 
   assert.equal(steps.length, 4);
   assert.deepEqual(result.codes, SCENARIOS[1].codes);
   assert.equal(result.simulated, true);
+});
+
+test('a flashing check-engine light or overheating means stop', () => {
+  assert.equal(overallStatus({ codes: [], milFlashing: true }), 'stop');
+  assert.equal(overallStatus({ codes: [], readings: { coolantTempC: 118 } }), 'stop');
+});
+
+test('the verdict reason names the most urgent problem', () => {
+  assert.equal(verdictReason({ codes: [] }), 'Nuk u gjet asnjë problem.');
+  assert.match(verdictReason({ codes: ['P0420', 'P0217'] }), /^Motori është mbinxehur dhe 1 problem tjetër\.$/);
+});
+
+test('clearing codes brings back only faults that were not fixed', async () => {
+  const catalyst = SCENARIOS.find((s) => s.id === 'catalyst')!;
+  const dpf = SCENARIOS.find((s) => s.id === 'diesel-dpf')!;
+  assert.deepEqual((await createSimulatedAdapter(catalyst, 0).clearAndRescan(() => {})).codes, ['P0420']);
+  const check = await createSimulatedAdapter(dpf, 0).clearAndRescan(() => {});
+  assert.deepEqual(check.codes, []);
+  assert.equal(check.kind, 'check');
+});
+
+test('a misfire with a flashing light is urgent', () => {
+  assert.equal(codeUrgencyInScan({ milFlashing: true }, 'P0302'), 'stop');
+  assert.equal(codeUrgencyInScan({ milFlashing: false }, 'P0302'), 'soon');
+  assert.equal(codeUrgencyInScan({ milFlashing: true }, 'P0171'), 'soon');
 });

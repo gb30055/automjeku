@@ -18,7 +18,7 @@ export default function ScanScreen() {
     try {
       const result = await createSimulatedAdapter(scenario).scan(setStep);
       await saveScan(result);
-      router.replace('/scan-results');
+      router.replace({ pathname: '/scan-results', params: { id: result.id, fresh: '1' } });
     } finally {
       setStep(null);
     }
