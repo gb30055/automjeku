@@ -31,8 +31,8 @@ export default function HistoryScreen() {
       <View style={styles.empty}>
         <Text style={styles.emptyTitle}>Ende pa historik</Text>
         <Text style={styles.emptyText}>
-          Çdo skanim dhe riparim ruhet këtu me datë. Kjo të ndihmon të shohësh nëse riparimi
-          funksionoi, dhe i jep vlerë makinës kur ta shesësh.
+          Çdo skanim dhe riparim ruhet këtu me datë. Kjo të ndihmon të ndjekësh çfarë u gjet
+          dhe çfarë u riparua, dhe i jep vlerë makinës kur ta shesësh.
         </Text>
       </View>
     );
@@ -46,7 +46,7 @@ export default function HistoryScreen() {
             entry.type === 'scan' ? (
               <Row
                 key={entry.scan.id}
-                title={entry.scan.kind === 'check' ? (entry.scan.codes.length ? 'Rikontroll: kodi u kthye' : 'Rikontroll: riparimi funksionoi') : STATUS_TEXT[overallStatus(entry.scan)]}
+                title={entry.scan.kind === 'check' ? (entry.scan.codes.length ? 'Rikontroll: kodi u kthye' : 'Rikontroll: kodi nuk u shfaq') : STATUS_TEXT[overallStatus(entry.scan)]}
                 subtitle={`${dayLabel(entry.date)} · ${entry.scan.codes.length ? entry.scan.codes.join(', ') : 'Asnjë kod'}`}
                 leading={
                   <StatusLamp

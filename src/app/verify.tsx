@@ -43,7 +43,8 @@ export default function VerifyScreen() {
       <Text style={styles.title}>A u rregullua vërtet?</Text>
       <Text style={styles.body}>
         Pasi mekaniku e kreu riparimin, fshiji kodet dhe lëre AutoMjeku t’i lexojë përsëri. Nëse
-        problemi është rregulluar, kodet nuk kthehen.
+        kodi kthehet, problemi nuk është rregulluar. Nëse nuk kthehet, rikontrollo pas disa ditësh ngasje
+        para se ta quash riparimin të suksesshëm.
       </Text>
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Para se të fillosh</Text>
