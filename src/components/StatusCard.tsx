@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { STATUS_TEXT, type CarStatus } from '../lib/status';
 import { colors, radius, spacing, statusColors, type } from '../theme';
 
-const SYMBOL: Record<CarStatus, string> = { ok: '✓', monitor: '✓', soon: '!', stop: '!' };
+const SYMBOL: Record<CarStatus, string> = { ok: '✓', monitor: 'i', soon: '!', stop: '!' };
 
 /** The car's overall state: a big lamp-like symbol, a plain-language title and a detail line. */
 export function StatusCard({

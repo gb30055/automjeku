@@ -14,7 +14,7 @@ import { lookupCode, type Urgency } from '../lib/codes';
 import { formatDayTime } from '../lib/dates';
 import { resultFeedback } from '../lib/haptics';
 import { useScan } from '../lib/scan';
-import { codeUrgencyInScan, overallStatus, sortByUrgency, verdictReason } from '../lib/status';
+import { codeUrgencyInScan, overallStatus, SCAN_COVERAGE, sortByUrgency, verdictReason } from '../lib/status';
 import { SYSTEM_LABELS, systemForCode } from '../lib/systems';
 import { colors, radius, spacing, statusColors, type } from '../theme';
 
@@ -63,12 +63,12 @@ export default function ScanResultsScreen() {
               { backgroundColor: repaired ? statusColors.ok.background : statusColors.stop.background },
             ]}>
             <Text style={[styles.calloutTitle, { color: repaired ? colors.ok : colors.stop }]}>
-              {repaired ? 'Riparimi funksionoi' : 'Problemi nuk u rregullua'}
+              {repaired ? 'Kodi nuk u shfaq përsëri' : 'Kodi u kthye'}
             </Text>
             <Text style={styles.calloutText}>
               {repaired
-                ? 'Kodet u fshinë dhe nuk u kthyen. Ruaje këtë rezultat në historik si dëshmi.'
-                : 'Kodi u kthye menjëherë pas fshirjes. Kthehu te mekaniku dhe tregoji këtë rezultat.'}
+                ? 'Ende nuk mund ta konfirmojmë që problemi u zgjidh: disa kontrolle të makinës kërkojnë disa ditë ngasje. Skano përsëri pas 2–3 ditësh.'
+                : 'Kodi u kthye menjëherë pas fshirjes, kështu që problemi ka shumë gjasa që nuk është rregulluar. Tregoja këtë rezultat mekanikut.'}
             </Text>
           </View>
         )}
@@ -105,6 +105,17 @@ export default function ScanResultsScreen() {
           </Section>
         )}
 
+        <Section
+          title="Çfarë u kontrollua"
+          footer="Pajisja lexon kodet standarde OBD-II. Sistemet e tjera kërkojnë diagnostikë të prodhuesit te mekaniku.">
+          {SCAN_COVERAGE.checked.map((item) => (
+            <Row key={item} title={`✓  ${item}`} />
+          ))}
+          {SCAN_COVERAGE.notChecked.map((item) => (
+            <Row key={item} title={`—  ${item}: nuk u kontrollua`} />
+          ))}
+        </Section>
+
         <View style={styles.block}>
           <Text style={styles.header} accessibilityRole="header">
             Gjendja e makinës
@@ -119,7 +130,7 @@ export default function ScanResultsScreen() {
             <Row
               title="Fshi kodet dhe rikontrollo"
               onPress={() => router.push({ pathname: '/verify', params: { id: scan.id } })}
-              hint="Konfirmo që riparimi e zgjidhi problemin"
+              hint="Shiko nëse kodi kthehet pas riparimit"
             />
             <Row
               title="Shëno riparimin dhe çmimin"

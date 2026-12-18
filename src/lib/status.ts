@@ -34,7 +34,7 @@ export function verdictReason(
 ): string {
   if (scan.milFlashing) return 'Drita e motorit pulson: motori ka ndezje të gabuara të rënda.';
   if ((scan.readings?.coolantTempC ?? 0) > OVERHEAT_C) return 'Motori është shumë i nxehtë.';
-  if (scan.codes.length === 0) return 'Nuk u gjet asnjë problem.';
+  if (scan.codes.length === 0) return NO_CODES_REASON;
   const worst = sortByUrgency(scan.codes)[0];
   const title = lookupCode(worst)?.entry?.title;
   const more = scan.codes.length - 1;
@@ -52,9 +52,26 @@ export function sortByUrgency(codes: string[]): string[] {
   return [...codes].sort((a, b) => RANK[codeUrgency(b)] - RANK[codeUrgency(a)]);
 }
 
+/**
+ * Verdict titles. They describe what the scan saw, never that the car is safe:
+ * a car can have serious faults that leave no readable code.
+ */
 export const STATUS_TEXT: Record<CarStatus, string> = {
-  ok: 'Mund të vazhdosh të ngasësh',
-  monitor: 'Mund të vazhdosh të ngasësh',
-  soon: 'Kontrolloje brenda disa ditësh',
-  stop: 'Ndalo tani',
+  ok: 'Nuk u gjetën kode në sistemet e kontrolluara',
+  monitor: 'Jo urgjente, por kontrolloje',
+  soon: 'Nevojitet kontroll profesional',
+  stop: 'Ndalo në një vend të sigurt',
 };
+
+/** Under a clean scan: what a code scan cannot tell. */
+export const NO_CODES_REASON =
+  'Skanimi nuk i zbulon të gjitha problemet. Nëse vëren drita, zhurma, erë ose sjellje të pazakontë, kontrolloje te mekaniku.';
+
+/**
+ * What a standard OBD-II scan reads and what it does not. Shown on every result,
+ * so a clean scan is never read as "the whole car is fine".
+ */
+export const SCAN_COVERAGE = {
+  checked: ['Motori dhe sistemi i emetimeve (kodet standarde)', 'Vlerat e disponueshme të motorit'],
+  notChecked: ['ABS dhe frenat', 'Airbag-ët', 'Transmisioni (jo plotësisht)', 'Bateria e makinave elektrike dhe hibride'],
+} as const;

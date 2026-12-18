@@ -3,10 +3,29 @@ import { test } from 'node:test';
 
 import { ALL_CODES } from '../data/codes';
 import { SCENARIOS, createSimulatedAdapter } from './obd/simulator';
-import { codeUrgencyInScan, overallStatus, sortByUrgency, verdictReason } from './status';
+import {
+  codeUrgencyInScan,
+  NO_CODES_REASON,
+  overallStatus,
+  SCAN_COVERAGE,
+  sortByUrgency,
+  STATUS_TEXT,
+  verdictReason,
+} from './status';
 
 test('a scan with no codes is ok', () => {
   assert.equal(overallStatus({ codes: [] }), 'ok');
+});
+
+test('no verdict tells the driver the car is safe to drive', () => {
+  for (const text of Object.values(STATUS_TEXT)) assert.doesNotMatch(text, /vazhdosh të ngasësh/);
+  assert.notEqual(STATUS_TEXT.ok, STATUS_TEXT.monitor);
+  assert.match(STATUS_TEXT.ok, /sistemet e kontrolluara/);
+});
+
+test('every result says what was not checked', () => {
+  assert.ok(SCAN_COVERAGE.notChecked.length > 0);
+  assert.ok(SCAN_COVERAGE.notChecked.some((s) => s.startsWith('ABS')));
 });
 
 test('overall status is the most urgent code', () => {
@@ -43,7 +62,7 @@ test('a flashing check-engine light or overheating means stop', () => {
 });
 
 test('the verdict reason names the most urgent problem', () => {
-  assert.equal(verdictReason({ codes: [] }), 'Nuk u gjet asnjë problem.');
+  assert.equal(verdictReason({ codes: [] }), NO_CODES_REASON);
   assert.match(verdictReason({ codes: ['P0420', 'P0217'] }), /^Motori është mbinxehur dhe 1 problem tjetër\.$/);
 });
 
