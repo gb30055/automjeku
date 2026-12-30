@@ -12,6 +12,8 @@ export function tap() {
 /** Success, warning or error feel when a scan result appears. */
 export function resultFeedback(status: CarStatus) {
   if (Platform.OS === 'web') return;
+  // A fault that is not urgent is neither a success nor a warning.
+  if (status === 'monitor') return tap();
   const kind =
     status === 'stop'
       ? Haptics.NotificationFeedbackType.Error

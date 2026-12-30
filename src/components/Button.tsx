@@ -49,5 +49,5 @@ const styles = StyleSheet.create({
 const labelStyles = StyleSheet.create({
   primary: { color: colors.onAccent },
   secondary: { color: colors.text },
-  plain: { color: colors.accent },
+  plain: { color: colors.text },
 });

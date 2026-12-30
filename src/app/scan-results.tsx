@@ -14,7 +14,7 @@ import { lookupCode, type Urgency } from '../lib/codes';
 import { formatDayTime } from '../lib/dates';
 import { resultFeedback } from '../lib/haptics';
 import { useScan } from '../lib/scan';
-import { codeUrgencyInScan, overallStatus, SCAN_COVERAGE, sortByUrgency, verdictReason } from '../lib/status';
+import { codeUrgencyInScan, overallStatus, scanCoverage, sortByUrgency, verdictReason } from '../lib/status';
 import { SYSTEM_LABELS, systemForCode } from '../lib/systems';
 import { colors, radius, spacing, statusColors, type } from '../theme';
 
@@ -40,7 +40,8 @@ export default function ScanResultsScreen() {
 
   if (!scan) return <Redirect href="/" />;
 
-  const codes = sortByUrgency(scan.codes);
+  const codes = sortByUrgency(scan.codes, scan);
+  const coverage = scanCoverage(car?.fuel);
   const scannedAt = formatDayTime(scan.scannedAt);
   const isCheck = scan.kind === 'check';
   const repaired = isCheck && codes.length === 0;
@@ -50,7 +51,11 @@ export default function ScanResultsScreen() {
       <Stack.Screen
         options={{
           title: isCheck ? 'Rikontrolli' : 'Rezultati',
-          headerRight: () => <Button label="U krye" variant="plain" onPress={() => router.dismissTo('/')} />,
+          // Right after a scan there is nothing to go back to. From History or Home there is.
+          headerBackVisible: !fresh,
+          headerRight: fresh
+            ? () => <Button label="U krye" variant="plain" onPress={() => router.dismissTo('/')} />
+            : undefined,
         }}
       />
       <ScrollView
@@ -78,7 +83,7 @@ export default function ScanResultsScreen() {
         {codes.length > 0 && (
           <Section
             title="Çfarë gjetëm"
-            footer="Çmimi i drejtë i përafërt në Kosovë, pjesë dhe punë. Prek një problem për të parë çfarë duhet të bëjë mekaniku.">
+            footer="Çmimet janë vlerësime të përafërta. Prek një problem për të parë çfarë t’i thuash mekanikut.">
             {codes.map((code) => {
               const info = lookupCode(code);
               const system = systemForCode(code);
@@ -88,7 +93,7 @@ export default function ScanResultsScreen() {
                 <Row
                   key={code}
                   title={info?.entry?.title ?? SYSTEM_LABELS[system]}
-                  subtitle={[URGENCY_SHORT[urgency], guide && formatPrice(totalPrice(guide)), code]
+                  subtitle={[info?.entry || urgency === 'stop' ? URGENCY_SHORT[urgency] : 'Nuk dihet sa urgjent', guide && formatPrice(totalPrice(guide)), code]
                     .filter(Boolean)
                     .join(' · ')}
                   leading={
@@ -97,8 +102,8 @@ export default function ScanResultsScreen() {
                       <View style={[styles.urgencyDot, { backgroundColor: statusColors[urgency].tint }]} />
                     </View>
                   }
-                  onPress={() => router.push({ pathname: '/code/[code]', params: { code } })}
-                  hint="Hap çmimin, çfarë të kontrollohet dhe çfarë t’i thuash mekanikut"
+                  onPress={() => router.push({ pathname: '/code/[code]', params: { code, scan: scan.id } })}
+                  hint="Hap çfarë t’i thuash mekanikut, çfarë të kontrollohet dhe çmimin"
                 />
               );
             })}
@@ -108,12 +113,8 @@ export default function ScanResultsScreen() {
         <Section
           title="Çfarë u kontrollua"
           footer="Pajisja lexon kodet standarde OBD-II. Sistemet e tjera kërkojnë diagnostikë të prodhuesit te mekaniku.">
-          {SCAN_COVERAGE.checked.map((item) => (
-            <Row key={item} title={`✓  ${item}`} />
-          ))}
-          {SCAN_COVERAGE.notChecked.map((item) => (
-            <Row key={item} title={`—  ${item}: nuk u kontrollua`} />
-          ))}
+          <Row title={coverage.checked.join(', ')} />
+          <Row title={`Nuk u kontrollua: ${coverage.notChecked.join(', ')}`} lines={4} />
         </Section>
 
         <View style={styles.block}>
@@ -124,11 +125,10 @@ export default function ScanResultsScreen() {
         </View>
 
         {codes.length > 0 && !isCheck && (
-          <Section
-            title="Pas riparimit"
-            footer="Fshi kodet dhe rikontrollo: nëse kodi kthehet, problemi nuk është rregulluar.">
+          <Section title="Pas riparimit">
             <Row
               title="Fshi kodet dhe rikontrollo"
+              subtitle="Nëse kodi kthehet, problemi nuk është rregulluar"
               onPress={() => router.push({ pathname: '/verify', params: { id: scan.id } })}
               hint="Shiko nëse kodi kthehet pas riparimit"
             />
@@ -142,7 +142,7 @@ export default function ScanResultsScreen() {
         <Section>
           <Row
             title="Të dhëna të avancuara"
-            subtitle="Për mekanikun: të gjitha vlerat, freeze frame"
+            subtitle="Për mekanikun: të gjitha vlerat e makinës"
             onPress={() => router.push({ pathname: '/advanced', params: { id: scan.id } })}
           />
         </Section>
@@ -182,5 +182,5 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.surface,
   },
-  meta: { ...type.footnote, color: colors.textFaint, textAlign: 'center' },
+  meta: { ...type.footnote, color: colors.textMuted, textAlign: 'center' },
 });

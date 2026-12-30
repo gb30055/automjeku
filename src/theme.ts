@@ -2,8 +2,9 @@ import type { CarStatus } from './lib/status';
 
 /**
  * Brand: a calm, dark dashboard. Amber is the warning lamp, so it is kept for
- * the one thing that needs attention on each screen. Values follow the iOS
- * dark system colors so the app feels native.
+ * warnings and the one main button on each screen. Links, the back arrow and
+ * selections are white. Values follow the iOS dark system colors so the app
+ * feels native.
  */
 export const colors = {
   background: '#000000',
@@ -11,21 +12,24 @@ export const colors = {
   surfaceRaised: '#2C2C2E',
   text: '#FFFFFF',
   textMuted: 'rgba(235, 235, 245, 0.6)',
-  textFaint: 'rgba(235, 235, 245, 0.3)',
+  /** Chevrons and dots only: too faint for text (2.5:1). */
+  decorative: 'rgba(235, 235, 245, 0.3)',
   separator: 'rgba(84, 84, 88, 0.65)',
   accent: '#FFA200',
   onAccent: '#1A1000',
   ok: '#30D158',
   stop: '#FF453A',
+  neutral: '#AEAEB2',
 };
 
 /**
- * Traffic-light verdict: green = safe to drive (no codes, or only minor ones),
- * amber = get it checked within days, red = stop now.
+ * Verdict colors: green = no codes found, grey = a fault that is not urgent,
+ * amber = get it checked within days, red = stop now. A car with a fault is
+ * never green.
  */
 export const statusColors: Record<CarStatus, { tint: string; background: string }> = {
   ok: { tint: colors.ok, background: 'rgba(48, 209, 88, 0.16)' },
-  monitor: { tint: colors.ok, background: 'rgba(48, 209, 88, 0.16)' },
+  monitor: { tint: colors.neutral, background: 'rgba(174, 174, 178, 0.16)' },
   soon: { tint: colors.accent, background: 'rgba(255, 162, 0, 0.16)' },
   stop: { tint: colors.stop, background: 'rgba(255, 69, 58, 0.18)' },
 };

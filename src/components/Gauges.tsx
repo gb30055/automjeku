@@ -99,9 +99,7 @@ export function Gauges({ readings, fuel }: { readings: LiveReadings; fuel?: Fuel
           style={styles.tile}
           accessible
           accessibilityLabel={`${g.label}: ${g.value} ${g.unit}. ${g.note}`}>
-          <Text style={styles.label} numberOfLines={1}>
-            {g.label}
-          </Text>
+          <Text style={styles.label}>{g.label}</Text>
           <Text style={styles.value}>
             {g.value}
             <Text style={styles.unit}> {g.unit}</Text>

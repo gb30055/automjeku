@@ -44,12 +44,23 @@ export interface ScanResult {
   kind?: 'scan' | 'check';
 }
 
+/** Why a scan or a clear stopped early. */
+export type ScanFailure = 'device-not-found' | 'no-response' | 'interrupted' | 'cancelled';
+
+export class ScanError extends Error {
+  constructor(readonly reason: ScanFailure) {
+    super(`Scan failed: ${reason}`);
+    this.name = 'ScanError';
+  }
+}
+
 /**
  * Anything that can scan a car: the simulator today, the Bluetooth ELM327
  * dongle next. Screens only talk to this interface.
  */
 export interface ObdAdapter {
-  scan(onProgress: (step: string) => void): Promise<ScanResult>;
+  /** Rejects with a ScanError when it fails or `signal` is aborted. */
+  scan(onProgress: (step: string) => void, signal?: AbortSignal): Promise<ScanResult>;
   /** Clears stored fault codes (OBD mode 04), then reads them again. */
-  clearAndRescan(onProgress: (step: string) => void): Promise<ScanResult>;
+  clearAndRescan(onProgress: (step: string) => void, signal?: AbortSignal): Promise<ScanResult>;
 }

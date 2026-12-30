@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { ALL_CODES } from '../data/codes';
-import { SCENARIOS, createSimulatedAdapter } from './obd/simulator';
+import { URGENCY_LABELS } from './codes';
+import { FAILURE_SCENARIOS, SCENARIOS, createSimulatedAdapter } from './obd/simulator';
 import {
+  codeAdvice,
   codeUrgencyInScan,
   NO_CODES_REASON,
   overallStatus,
-  SCAN_COVERAGE,
+  scanCoverage,
   sortByUrgency,
   STATUS_TEXT,
   verdictReason,
@@ -24,8 +26,8 @@ test('no verdict tells the driver the car is safe to drive', () => {
 });
 
 test('every result says what was not checked', () => {
-  assert.ok(SCAN_COVERAGE.notChecked.length > 0);
-  assert.ok(SCAN_COVERAGE.notChecked.some((s) => s.startsWith('ABS')));
+  assert.ok(scanCoverage().notChecked.length > 0);
+  assert.ok(scanCoverage().notChecked.some((s) => s.startsWith('ABS')));
 });
 
 test('overall status is the most urgent code', () => {
@@ -79,4 +81,42 @@ test('a misfire with a flashing light is urgent', () => {
   assert.equal(codeUrgencyInScan({ milFlashing: true }, 'P0302'), 'stop');
   assert.equal(codeUrgencyInScan({ milFlashing: false }, 'P0302'), 'soon');
   assert.equal(codeUrgencyInScan({ milFlashing: true }, 'P0171'), 'soon');
+});
+
+test('a code page never contradicts the scan it was opened from', () => {
+  const misfire = SCENARIOS.find((s) => s.id === 'misfire')!;
+  const hot = SCENARIOS.find((s) => s.id === 'overheating')!;
+  for (const scan of [misfire, hot]) {
+    assert.equal(overallStatus(scan), 'stop');
+    for (const code of scan.codes) assert.equal(codeAdvice(code, scan).urgency, 'stop', code);
+  }
+  assert.match(codeAdvice('P0302').text, /pulson, ndalo menjëherë/);
+  assert.match(codeAdvice('P1234').text, /Nuk e dimë/);
+});
+
+test('no code page promises that driving is safe', () => {
+  for (const { code } of ALL_CODES) assert.doesNotMatch(codeAdvice(code).text, /sigurt të ngasësh|Mund të ngasësh/);
+  for (const label of Object.values(URGENCY_LABELS)) assert.doesNotMatch(label, /vazhdosh të ngasësh/);
+});
+
+test('only cars with a drive battery hear that it was not checked', () => {
+  assert.ok(!scanCoverage('diesel').notChecked.some((s) => s.startsWith('bateria')));
+  assert.ok(scanCoverage('hybrid').notChecked.some((s) => s.startsWith('bateria')));
+});
+
+test('a cancelled scan stops and returns no result', async () => {
+  const controller = new AbortController();
+  const steps: string[] = [];
+  const scan = createSimulatedAdapter(SCENARIOS[0], 0).scan((s) => {
+    steps.push(s);
+    controller.abort();
+  }, controller.signal);
+  await assert.rejects(scan, { reason: 'cancelled' });
+  assert.equal(steps.length, 1);
+});
+
+test('failed scans say why', async () => {
+  for (const scenario of FAILURE_SCENARIOS) {
+    await assert.rejects(createSimulatedAdapter(scenario, 0).scan(() => {}), { reason: scenario.failsAt!.reason });
+  }
 });

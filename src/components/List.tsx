@@ -43,15 +43,17 @@ interface RowProps {
   leading?: ReactNode;
   onPress?: () => void;
   hint?: string;
+  /** Longest title, in lines. */
+  lines?: number;
 }
 
 /** One list row. Tappable rows get a chevron and the whole row is the target. */
-export function Row({ title, subtitle, detail, detailColor, leading, onPress, hint }: RowProps) {
+export function Row({ title, subtitle, detail, detailColor, leading, onPress, hint, lines = 2 }: RowProps) {
   const content = (
     <>
       {leading}
       <View style={styles.texts}>
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={styles.title} numberOfLines={lines}>
           {title}
         </Text>
         {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
@@ -101,5 +103,5 @@ const styles = StyleSheet.create({
   title: { ...type.body, color: colors.text },
   subtitle: { ...type.subhead, color: colors.textMuted },
   detail: { ...type.body, color: colors.textMuted, fontVariant: ['tabular-nums'] },
-  chevron: { fontSize: 24, color: colors.textFaint, marginTop: -2 },
+  chevron: { fontSize: 24, color: colors.decorative, marginTop: -2 },
 });
