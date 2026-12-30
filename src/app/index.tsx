@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   emptyTitle: { ...type.headline, color: colors.text },
   emptyText: { ...type.subhead, color: colors.textMuted, textAlign: 'center' },
   pressed: { opacity: 0.8 },
-  footnote: { ...type.footnote, color: colors.textFaint, textAlign: 'center', paddingHorizontal: spacing.md },
+  footnote: { ...type.footnote, color: colors.textMuted, textAlign: 'center', paddingHorizontal: spacing.md },
   bottomBar: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,

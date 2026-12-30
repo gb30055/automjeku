@@ -102,7 +102,7 @@ export const CODES: FaultCode[] = [
   },
   {
     code: 'P0171',
-    title: 'Përzierje shumë e varfër (Banka 1)',
+    title: 'Përzierje shumë e varfër',
     meaning:
       'Motori po merr më shumë ajër ose më pak karburant se ç\'duhet, në anën e parë të motorit.',
     causes: [
@@ -120,7 +120,7 @@ export const CODES: FaultCode[] = [
   },
   {
     code: 'P0172',
-    title: 'Përzierje shumë e pasur (Banka 1)',
+    title: 'Përzierje shumë e pasur',
     meaning: 'Motori po merr më shumë karburant se ç\'duhet, në anën e parë të motorit.',
     causes: [
       'Injektor që rrjedh',
@@ -245,7 +245,7 @@ export const CODES: FaultCode[] = [
   },
   {
     code: 'P0420',
-    title: 'Efikasiteti i katalizatorit nën kufi (Banka 1)',
+    title: 'Efikasiteti i katalizatorit nën kufi',
     meaning:
       'Katalizatori nuk po i pastron gazrat e shkarkimit aq mirë sa duhet.',
     causes: [
@@ -264,7 +264,7 @@ export const CODES: FaultCode[] = [
   },
   {
     code: 'P0430',
-    title: 'Efikasiteti i katalizatorit nën kufi (Banka 2)',
+    title: 'Efikasiteti i katalizatorit nën kufi (ana e dytë e motorit)',
     meaning:
       'Katalizatori në anën e dytë të motorit nuk po i pastron gazrat aq mirë sa duhet.',
     causes: [

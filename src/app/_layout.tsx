@@ -15,7 +15,7 @@ export default function RootLayout() {
             headerStyle: { backgroundColor: colors.background },
             headerShadowVisible: false,
             headerLargeTitleShadowVisible: false,
-            headerTintColor: colors.accent,
+            headerTintColor: colors.text,
             headerTitleStyle: { color: colors.text },
             headerLargeTitleStyle: { color: colors.text },
             contentStyle: { backgroundColor: colors.background },
@@ -26,10 +26,7 @@ export default function RootLayout() {
           <Stack.Screen name="check" options={{ title: 'Kod nga mekaniku' }} />
           <Stack.Screen name="code/[code]" options={{ title: '' }} />
           <Stack.Screen name="scan" options={{ title: 'Skanimi' }} />
-          <Stack.Screen
-            name="scan-results"
-            options={{ title: 'Rezultati', headerLargeTitleEnabled: true, headerBackVisible: false }}
-          />
+          <Stack.Screen name="scan-results" options={{ title: 'Rezultati', headerLargeTitleEnabled: true }} />
           <Stack.Screen name="advanced" options={{ title: 'Të dhëna të avancuara' }} />
           <Stack.Screen name="history" options={{ title: 'Historiku', headerLargeTitleEnabled: true }} />
           <Stack.Screen name="verify" options={{ title: '', presentation: 'modal' }} />

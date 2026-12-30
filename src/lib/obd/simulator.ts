@@ -1,4 +1,4 @@
-import type { LiveReadings, ObdAdapter, ScanResult } from './types';
+import { ScanError, type LiveReadings, type ObdAdapter, type ScanFailure, type ScanResult } from './types';
 
 export interface SimulatedScenario {
   id: string;
@@ -10,6 +10,8 @@ export interface SimulatedScenario {
   readings: LiveReadings;
   /** Codes that come back after clearing, because the fault was not really fixed. */
   returnsAfterClear?: string[];
+  /** Makes the scan fail at this step (0-based), to show the error screens. */
+  failsAt?: { step: number; reason: Exclude<ScanFailure, 'cancelled'> };
 }
 
 /** Test cars that cover each urgency level and the most common Kosovo cases. */
@@ -74,12 +76,39 @@ export const SCENARIOS: SimulatedScenario[] = [
   },
 ];
 
+const noResult = { codes: [], milOn: false, readings: {} };
+
+/** Scans that go wrong, so the error screens can be tried without a dongle. */
+export const FAILURE_SCENARIOS: SimulatedScenario[] = [
+  {
+    id: 'fail-device',
+    name: 'Pajisja nuk gjendet',
+    description: 'Pajisja nuk është në prizë ose Bluetooth është i fikur.',
+    failsAt: { step: 0, reason: 'device-not-found' },
+    ...noResult,
+  },
+  {
+    id: 'fail-ignition',
+    name: 'Makina është e fikur',
+    description: 'Pajisja lidhet, por makina nuk përgjigjet.',
+    failsAt: { step: 1, reason: 'no-response' },
+    ...noResult,
+  },
+  {
+    id: 'fail-interrupted',
+    name: 'Lidhja ndërpritet',
+    description: 'Lidhja humbet gjatë leximit të kodeve.',
+    failsAt: { step: 2, reason: 'interrupted' },
+    ...noResult,
+  },
+];
+
 /** The steps a scan walks through, shown to the driver as a checklist. */
 export const SCAN_STEPS = [
   'Duke u lidhur me pajisjen…',
   'Duke u lidhur me kompjuterin e makinës…',
   'Duke lexuar kodet e gabimeve…',
-  'Duke lexuar të dhënat live…',
+  'Duke lexuar vlerat e motorit…',
 ];
 
 const CLEAR_STEPS = [
@@ -128,19 +157,22 @@ function result(scenario: SimulatedScenario, codes: string[], kind: ScanResult['
 
 /** Pretends to be a dongle: walks through the real scan steps, then returns the scenario. */
 export function createSimulatedAdapter(scenario: SimulatedScenario, stepMs = 900): ObdAdapter {
+  const walk = async (steps: string[], onProgress: (step: string) => void, signal?: AbortSignal, failsAt?: SimulatedScenario['failsAt']) => {
+    for (const [i, step] of steps.entries()) {
+      if (signal?.aborted) throw new ScanError('cancelled');
+      onProgress(step);
+      await wait(stepMs);
+      if (signal?.aborted) throw new ScanError('cancelled');
+      if (failsAt?.step === i) throw new ScanError(failsAt.reason);
+    }
+  };
   return {
-    async scan(onProgress) {
-      for (const step of SCAN_STEPS) {
-        onProgress(step);
-        await wait(stepMs);
-      }
+    async scan(onProgress, signal) {
+      await walk(SCAN_STEPS, onProgress, signal, scenario.failsAt);
       return result(scenario, [...scenario.codes], 'scan');
     },
-    async clearAndRescan(onProgress) {
-      for (const step of CLEAR_STEPS) {
-        onProgress(step);
-        await wait(stepMs);
-      }
+    async clearAndRescan(onProgress, signal) {
+      await walk(CLEAR_STEPS, onProgress, signal);
       return result(scenario, [...(scenario.returnsAfterClear ?? [])], 'check');
     },
   };

@@ -24,8 +24,8 @@ export default function RepairScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const priceNumber = Number(price.replace(',', '.'));
-  const fair = guide ? totalPrice(guide) : undefined;
-  const tooHigh = fair && priceNumber > fair.max * 1.3;
+  const estimate = guide ? totalPrice(guide) : undefined;
+  const tooHigh = estimate && priceNumber > estimate.max * 1.3;
 
   const save = async () => {
     if (!description.trim()) return setError('Shkruaj çfarë u riparua.');
@@ -48,26 +48,26 @@ export default function RepairScreen() {
           value={description}
           onChangeText={setDescription}
           placeholder="p.sh. Sonda lambda"
-          placeholderTextColor={colors.textFaint}
+          placeholderTextColor={colors.textMuted}
           accessibilityLabel="Çfarë u riparua"
         />
       </Section>
       <Section
         title="Sa pagove gjithsej (€)"
-        footer={fair ? `Çmimi i drejtë për këtë riparim: ${formatPrice(fair)}.` : undefined}>
+        footer={estimate ? `Vlerësimi ynë i përafërt: ${formatPrice(estimate)}.` : undefined}>
         <TextInput
           style={styles.input}
           value={price}
           onChangeText={setPrice}
           placeholder="0"
-          placeholderTextColor={colors.textFaint}
+          placeholderTextColor={colors.textMuted}
           keyboardType="decimal-pad"
           accessibilityLabel="Çmimi në euro"
         />
       </Section>
       {tooHigh && (
         <Text style={styles.warn}>
-          Kjo është shumë mbi çmimin e drejtë. Kërko faturën me pjesët dhe orët e punës.
+          Kjo është shumë mbi vlerësimin tonë. Kërko faturën me pjesët dhe orët e punës.
         </Text>
       )}
       <Section title="Servisi (opsionale)">
@@ -76,11 +76,11 @@ export default function RepairScreen() {
           value={garage}
           onChangeText={setGarage}
           placeholder="p.sh. Auto Servis, Prishtinë"
-          placeholderTextColor={colors.textFaint}
+          placeholderTextColor={colors.textMuted}
           accessibilityLabel="Servisi"
         />
       </Section>
-      {error && <Text style={styles.warn}>{error}</Text>}
+      {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
       <Button label="Ruaj në historik" onPress={save} />
       <Text style={styles.note}>
         Çmimi që shënon na ndihmon të tregojmë çmime më të sakta për të gjithë shoferët.
@@ -98,5 +98,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   warn: { ...type.subhead, color: colors.accent, paddingHorizontal: spacing.md },
+  error: { ...type.subhead, color: colors.stop, paddingHorizontal: spacing.md },
   note: { ...type.footnote, color: colors.textMuted, textAlign: 'center', paddingHorizontal: spacing.md },
 });

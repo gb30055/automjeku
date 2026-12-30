@@ -1,4 +1,5 @@
-import { lookupCode, type Urgency } from './codes';
+import type { FuelType } from './car';
+import { lookupCode, URGENCY_DESCRIPTIONS, type Urgency } from './codes';
 import type { ScanResult } from './obd/types';
 
 export type CarStatus = 'ok' | Urgency;
@@ -35,7 +36,7 @@ export function verdictReason(
   if (scan.milFlashing) return 'Drita e motorit pulson: motori ka ndezje të gabuara të rënda.';
   if ((scan.readings?.coolantTempC ?? 0) > OVERHEAT_C) return 'Motori është shumë i nxehtë.';
   if (scan.codes.length === 0) return NO_CODES_REASON;
-  const worst = sortByUrgency(scan.codes)[0];
+  const worst = sortByUrgency(scan.codes, scan)[0];
   const title = lookupCode(worst)?.entry?.title;
   const more = scan.codes.length - 1;
   return `${title ?? `Kodi ${worst}`}${more > 0 ? ` dhe ${more} ${more === 1 ? 'problem tjetër' : 'probleme të tjera'}` : ''}.`;
@@ -43,13 +44,43 @@ export function verdictReason(
 
 /** A misfire with a flashing check-engine light can destroy the catalyst within minutes. */
 export function codeUrgencyInScan(scan: Pick<ScanResult, 'milFlashing'>, code: string): Urgency {
-  if (scan.milFlashing && /^P03(0\d|1[0-2])$/.test(code)) return 'stop';
+  if (scan.milFlashing && isMisfire(code)) return 'stop';
   return codeUrgency(code);
 }
 
-/** Most urgent codes first. */
-export function sortByUrgency(codes: string[]): string[] {
-  return [...codes].sort((a, b) => RANK[codeUrgency(b)] - RANK[codeUrgency(a)]);
+const MISFIRE = /^P03(0\d|1[0-2])$/;
+
+export function isMisfire(code: string): boolean {
+  return MISFIRE.test(code);
+}
+
+/** Most urgent codes first, as they were in this scan. */
+export function sortByUrgency(codes: string[], scan: Pick<ScanResult, 'milFlashing'> = {}): string[] {
+  return [...codes].sort((a, b) => RANK[codeUrgencyInScan(scan, b)] - RANK[codeUrgencyInScan(scan, a)]);
+}
+
+/**
+ * What a code's own page may say about driving. It never contradicts the scan
+ * it was opened from: when the scan says stop, every code page says stop.
+ */
+export function codeAdvice(
+  code: string,
+  scan?: Pick<ScanResult, 'codes'> & Partial<Pick<ScanResult, 'milFlashing' | 'readings'>>
+): { urgency: Urgency; text: string } {
+  const own = scan ? codeUrgencyInScan(scan, code) : codeUrgency(code);
+  if (scan && own !== 'stop' && overallStatus(scan) === 'stop') {
+    return { urgency: 'stop', text: 'Mos vazhdo të ngasësh: skanimi gjeti një problem më të rëndë se ky.' };
+  }
+  if (!lookupCode(code)?.entry) {
+    return {
+      urgency: own,
+      text: 'Nuk e dimë sa urgjent është ky kod. Shko te mekaniku sa më shpejt dhe ndalo nëse sheh dritë të kuqe, tym ose humbje fuqie.',
+    };
+  }
+  if (own !== 'stop' && isMisfire(code)) {
+    return { urgency: own, text: `Nëse drita e motorit pulson, ndalo menjëherë. ${URGENCY_DESCRIPTIONS[own]}` };
+  }
+  return { urgency: own, text: URGENCY_DESCRIPTIONS[own] };
 }
 
 /**
@@ -71,7 +102,9 @@ export const NO_CODES_REASON =
  * What a standard OBD-II scan reads and what it does not. Shown on every result,
  * so a clean scan is never read as "the whole car is fine".
  */
-export const SCAN_COVERAGE = {
-  checked: ['Motori dhe sistemi i emetimeve (kodet standarde)', 'Vlerat e disponueshme të motorit'],
-  notChecked: ['ABS dhe frenat', 'Airbag-ët', 'Transmisioni (jo plotësisht)', 'Bateria e makinave elektrike dhe hibride'],
-} as const;
+export function scanCoverage(fuel?: FuelType): { checked: string[]; notChecked: string[] } {
+  const notChecked = ['ABS dhe frenat', 'airbag-ët', 'transmisioni (jo plotësisht)'];
+  // Only cars that have a drive battery need to hear it was not checked.
+  if (fuel === undefined || fuel === 'hybrid' || fuel === 'electric') notChecked.push('bateria hibride ose elektrike');
+  return { checked: ['Motori dhe emetimet (kodet standarde)', 'vlerat e motorit'], notChecked };
+}

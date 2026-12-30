@@ -1,9 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../components/Button';
+import { ScanFailed } from '../components/ScanFailed';
 import { createSimulatedAdapter, CLEAR_STEPS, scenarioById } from '../lib/obd/simulator';
+import { ScanError, type ScanFailure } from '../lib/obd/types';
 import { useScan } from '../lib/scan';
 import { colors, radius, spacing, type } from '../theme';
 
@@ -14,20 +16,46 @@ export default function VerifyScreen() {
   const scan = scanById(id ?? '');
   const [step, setStep] = useState<string | null>(null);
 
+  const [failure, setFailure] = useState<ScanFailure | null>(null);
+  const running = useRef<AbortController | null>(null);
+  const scenario = scenarioById(scan?.scenarioId);
+
+  useEffect(() => () => running.current?.abort(), []);
+
   const run = async () => {
-    const scenario = scenarioById(scan?.scenarioId);
     if (!scenario) return;
+    const controller = new AbortController();
+    running.current = controller;
+    setFailure(null);
     setStep(CLEAR_STEPS[0]);
-    const check = await createSimulatedAdapter(scenario).clearAndRescan(setStep);
-    await saveScan(check);
-    router.replace({ pathname: '/scan-results', params: { id: check.id, fresh: '1' } });
+    try {
+      const check = await createSimulatedAdapter(scenario).clearAndRescan(setStep, controller.signal);
+      await saveScan(check);
+      if (controller.signal.aborted) return;
+      router.replace({ pathname: '/scan-results', params: { id: check.id, fresh: '1' } });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setFailure(error instanceof ScanError ? error.reason : 'interrupted');
+      setStep(null);
+    }
   };
+
+  if (failure) {
+    return (
+      <ScanFailed
+        reason={failure}
+        note="Kodet mund të jenë fshirë tashmë, prandaj lexoji përsëri para se t’i besosh rezultatit."
+        onRetry={run}
+        onClose={() => router.back()}
+      />
+    );
+  }
 
   if (step) {
     const current = Math.max(0, CLEAR_STEPS.indexOf(step));
     return (
       <View style={styles.progress}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        <ActivityIndicator size="large" color={colors.text} />
         <Text style={styles.progressTitle} accessibilityLiveRegion="polite">
           {step.replace('…', '')}
         </Text>
@@ -54,7 +82,7 @@ export default function VerifyScreen() {
           Disa probleme shfaqen vetëm pas disa ditësh ngasje. Skano përsëri pas një jave për siguri.
         </Text>
       </View>
-      <Button label="Fshi kodet dhe rikontrollo" onPress={run} disabled={!scan} />
+      <Button label="Fshi kodet dhe rikontrollo" onPress={run} disabled={!scenario} />
       <Button label="Anulo" variant="plain" onPress={() => router.back()} />
     </ScrollView>
   );

@@ -40,10 +40,10 @@ export default function AdvancedScreen() {
         <Row title="Kodet e ruajtura" detail={scan.codes.length ? scan.codes.join(', ') : 'Asnjë'} />
         {scan.protocol && <Row title="Protokolli" subtitle={scan.protocol} />}
       </Section>
-      <Section title="Të dhënat live">{rows(scan.readings)}</Section>
+      <Section title="Vlerat e motorit">{rows(scan.readings)}</Section>
       {scan.freezeFrame && (
         <Section
-          title={`Freeze frame · ${scan.freezeFrame.code}`}
+          title={`Vlerat kur u shfaq gabimi · ${scan.freezeFrame.code}`}
           footer="Vlerat që makina ruajti në momentin kur u regjistrua gabimi.">
           {rows(scan.freezeFrame.readings)}
         </Section>

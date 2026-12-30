@@ -28,13 +28,13 @@ export interface CodeLookup {
 export const URGENCY_LABELS: Record<Urgency, string> = {
   stop: 'Ndalo tani',
   soon: 'Kontrolloje brenda disa ditësh',
-  monitor: 'Mund të vazhdosh të ngasësh',
+  monitor: 'Jo urgjente, por kontrolloje',
 };
 
 export const URGENCY_DESCRIPTIONS: Record<Urgency, string> = {
   stop: 'Mos vazhdo të ngasësh. Mund të dëmtosh motorin ose të rrezikosh sigurinë.',
-  soon: 'Mund të ngasësh me kujdes, por shko te mekaniku brenda disa ditësh.',
-  monitor: 'Është e sigurt të ngasësh. Kontrolloje kur të kesh kohë.',
+  soon: 'Shko te mekaniku brenda disa ditësh. Ndalo nëse sheh dritë të kuqe, tym ose humbje fuqie.',
+  monitor: 'Kontrolloje në vizitën e ardhshme te mekaniku, ose më shpejt nëse vëren ndryshim në makinë.',
 };
 
 const CODE_PATTERN = /^[PBCU][0-3][0-9A-F]{3}$/;

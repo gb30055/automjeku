@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { Row, Section } from '../../components/List';
@@ -7,13 +7,16 @@ import { SystemIcon } from '../../components/SystemIcon';
 import { UrgencyBadge } from '../../components/UrgencyBadge';
 import { formatPrice, repairFor, totalPrice } from '../../data/repairs';
 import { useCar } from '../../lib/car';
-import { lookupCode, URGENCY_DESCRIPTIONS } from '../../lib/codes';
+import { lookupCode } from '../../lib/codes';
 import { tap } from '../../lib/haptics';
+import { useScan } from '../../lib/scan';
+import { codeAdvice } from '../../lib/status';
 import { SYSTEM_LABELS, systemForCode } from '../../lib/systems';
 import { colors, radius, spacing, statusColors, type } from '../../theme';
 
 export default function CodeDetailScreen() {
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, scan: scanId } = useLocalSearchParams<{ code: string; scan?: string }>();
+  const { scanById } = useScan();
   const { car } = useCar();
   const result = lookupCode(code ?? '');
 
@@ -29,60 +32,59 @@ export default function CodeDetailScreen() {
   const system = systemForCode(result.code);
   const guide = repairFor(result.code);
 
-  const shareLine = async () => {
-    if (!guide) return;
+  const advice = codeAdvice(result.code, scanId ? scanById(scanId) : undefined);
+  const say =
+    guide?.sayToMechanic ??
+    `Skaneri nxori kodin ${result.code}. Më trego çfarë do të thotë te kjo makinë dhe vërtetoje para se të ndërrosh pjesë.`;
+
+  const share = async () => {
     tap();
-    await Share.share({
-      message: `${entry?.title ?? result.code} (${result.code})\n${guide.sayToMechanic}\nÇmim i drejtë: ${formatPrice(totalPrice(guide))}\n– AutoMjeku`,
-    });
+    const lines = [
+      entry ? `${entry.title} (${result.code})` : `Kodi ${result.code}`,
+      car && `${car.make} ${car.model}, ${car.year}`,
+      say,
+      '– AutoMjeku',
+    ];
+    try {
+      await Share.share({ message: lines.filter(Boolean).join('\n') });
+    } catch {
+      // Sharing is not available or was closed: the line is still on screen to read out.
+    }
   };
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: '' }} />
 
-      {/* 1. What's wrong, in plain Albanian, and can I keep driving */}
+      {/* 1. What's wrong, in plain Albanian, and what to do now */}
       <View style={styles.hero}>
-        <SystemIcon system={system} size={112} />
-        <Text style={styles.system}>{SYSTEM_LABELS[system]}</Text>
+        <SystemIcon system={system} size={96} />
         <Text style={styles.title} accessibilityRole="header">
-          {entry?.title ?? result.subsystem ?? result.system}
+          {entry?.title ?? `Kodi ${result.code}`}
         </Text>
-        <View style={styles.codeChip} accessible accessibilityLabel={`Kodi ${result.code}`}>
-          <Text style={styles.codeText}>{result.code}</Text>
-        </View>
+        <Text style={styles.system}>{entry ? `${SYSTEM_LABELS[system]} · ${result.code}` : result.manufacturerSpecific ? SYSTEM_LABELS[system] : (result.subsystem ?? result.system)}</Text>
       </View>
 
-      {entry && (
-        <View style={[styles.callout, { backgroundColor: statusColors[entry.urgency].background }]}>
-          <UrgencyBadge urgency={entry.urgency} />
-          <Text style={styles.body}>{entry.meaning}</Text>
-          <Text style={styles.calloutNote}>{URGENCY_DESCRIPTIONS[entry.urgency]}</Text>
-        </View>
-      )}
+      <View style={[styles.callout, { backgroundColor: statusColors[advice.urgency].background }]}>
+        {(entry || advice.urgency === 'stop') && <UrgencyBadge urgency={advice.urgency} />}
+        <Text style={styles.body}>
+          {entry?.meaning ??
+            (result.manufacturerSpecific
+              ? `Ky është kod i veçantë i prodhuesit${car ? ` (${car.make})` : ''}. Kuptimi i saktë ndryshon sipas makinës.`
+              : 'Ky kod ende nuk është në bazën tonë.')}
+        </Text>
+        <Text style={styles.calloutNote}>{advice.text}</Text>
+      </View>
+
+      {/* 2. What to say, and the page's main button */}
+      <View style={styles.quoteCard}>
+        <Text style={styles.quoteLabel}>Thuaji mekanikut</Text>
+        <Text style={styles.quote}>“{say}”</Text>
+        <Button label="Dërgoja mekanikut" onPress={share} />
+      </View>
 
       {guide && (
         <>
-          {/* 2. What it should cost */}
-          <View style={styles.priceCard} accessible accessibilityLabel={`Çmim i drejtë ${formatPrice(totalPrice(guide))}`}>
-            <Text style={styles.priceLabel}>Çmim i drejtë në Kosovë</Text>
-            <Text style={styles.priceTotal}>{formatPrice(totalPrice(guide))}</Text>
-            <Text style={styles.priceFix}>{guide.part}</Text>
-            <View style={styles.priceSplit}>
-              <PricePart label="Pjesët" value={formatPrice(guide.partsPrice)} />
-              <View style={styles.priceDivider} />
-              <PricePart label="Puna" value={formatPrice(guide.labourPrice)} />
-            </View>
-            {guide.worstCase && (
-              <Text style={styles.worstCase}>
-                Vetëm nëse kjo nuk mjafton: {guide.worstCase.part}, {formatPrice(guide.worstCase.price)}
-              </Text>
-            )}
-            <Text style={styles.priceNote}>
-              Nëse të kërkojnë shumë më shumë, pyet pse. Çmimet janë vlerësime të përafërta.
-            </Text>
-          </View>
-
           {/* 3. What the mechanic should do */}
           <Section title="Çfarë duhet të bëjë mekaniku" footer={`Riparimi i zakonshëm: ${guide.likelyFix}`}>
             {guide.checkFirst.map((item, i) => (
@@ -95,39 +97,44 @@ export default function CodeDetailScreen() {
             ))}
           </Section>
 
-          {/* 4. One line to say */}
-          <View style={styles.quoteCard}>
-            <Text style={styles.quoteLabel}>Thuaji mekanikut</Text>
-            <Text style={styles.quote}>“{guide.sayToMechanic}”</Text>
-            <Pressable accessibilityRole="button" onPress={shareLine} style={({ pressed }) => [styles.share, pressed && styles.pressed]}>
-              <Text style={styles.shareText}>Dërgoja mekanikut</Text>
-            </Pressable>
+          {/* 4. Roughly what it costs, clearly marked as an estimate */}
+          <View style={styles.priceCard}>
+            <Text style={styles.priceLabel}>Vlerësim i çmimit</Text>
+            <Text style={styles.priceTotal}>{formatPrice(totalPrice(guide))}</Text>
+            <Text style={styles.priceNote}>
+              {entry?.reviewed
+                ? 'Vlerësim i përafërt për Kosovën.'
+                : 'Vlerësim i përafërt për Kosovën, ende i pakontrolluar nga një mekanik.'}
+            </Text>
+            <Text style={styles.priceFix}>{guide.part}</Text>
+            <View style={styles.priceSplit}>
+              <PricePart label="Pjesët" value={formatPrice(guide.partsPrice)} />
+              <View style={styles.priceDivider} />
+              <PricePart label="Puna" value={formatPrice(guide.labourPrice)} />
+            </View>
+            {guide.worstCase && (
+              <Text style={[styles.priceNote, styles.worstCase]}>
+                Vetëm nëse kjo nuk mjafton: {guide.worstCase.part}, {formatPrice(guide.worstCase.price)}
+              </Text>
+            )}
           </View>
 
           {/* 5. What happens if I ignore it */}
-          <View style={styles.warning}>
-            <Text style={styles.warningTitle}>Nëse e injoron</Text>
-            <Text style={styles.body}>{guide.ifIgnored.replace(/^Nëse e injoron, /, '').replace(/^./, (c) => c.toUpperCase())}</Text>
-          </View>
+          <Section title="Nëse e injoron">
+            <Text style={[styles.body, styles.cell]}>
+              {guide.ifIgnored.replace(/^Nëse e injoron, /, '').replace(/^./, (c) => c.toUpperCase())}
+            </Text>
+          </Section>
         </>
       )}
 
-      {entry ? (
+      {entry && (
         <Section
           title="Shkaqet e mundshme"
           footer={entry.reviewed ? undefined : 'Ky shpjegim ende nuk është kontrolluar nga një mekanik.'}>
           {entry.causes.map((cause) => (
             <Row key={cause} title={cause} />
           ))}
-        </Section>
-      ) : (
-        <Section title="Çfarë dimë">
-          <Text style={[styles.body, styles.cell]}>
-            {result.manufacturerSpecific
-              ? `Ky është kod i veçantë i prodhuesit${car ? ` (${car.make})` : ''}. Shpjegimi i plotë dhe çmimi vijnë me AutoMjeku Premium.`
-              : 'Ky kod ende nuk është në bazën tonë. Shpjegimi i plotë dhe çmimi vijnë me AutoMjeku Premium.'}
-          </Text>
-          {result.subsystem && <Text style={[styles.body, styles.cell]}>Pjesa: {result.subsystem}.</Text>}
         </Section>
       )}
 
@@ -156,17 +163,10 @@ function PricePart({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.xxl },
   hero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },
-  system: { ...type.footnote, color: colors.textMuted, letterSpacing: 0.3, textTransform: 'uppercase' },
+  system: { ...type.subhead, color: colors.textMuted, textAlign: 'center' },
   title: { ...type.title1, color: colors.text, textAlign: 'center' },
-  codeChip: {
-    backgroundColor: colors.surfaceRaised,
-    borderRadius: 8,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  codeText: { ...type.footnote, color: colors.textMuted, fontWeight: '600', letterSpacing: 1, fontVariant: ['tabular-nums'] },
   callout: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
-  calloutNote: { ...type.subhead, color: colors.textMuted },
+  calloutNote: { ...type.subhead, color: colors.text },
   body: { ...type.body, color: colors.text },
   cell: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4 },
   flex: { flex: 1 },
@@ -174,19 +174,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.lg,
-    gap: spacing.sm,
-    alignItems: 'center',
+    gap: spacing.xs,
   },
-  priceLabel: { ...type.footnote, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
-  priceTotal: { fontSize: 40, fontWeight: '700', color: colors.text, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
-  priceFix: { ...type.subhead, color: colors.textMuted, textAlign: 'center', marginTop: -spacing.xs },
+  priceLabel: { ...type.headline, color: colors.text },
+  priceTotal: { ...type.title1, color: colors.text, fontVariant: ['tabular-nums'] },
+  priceFix: { ...type.body, color: colors.text, marginTop: spacing.sm },
   priceSplit: { flexDirection: 'row', alignSelf: 'stretch', marginTop: spacing.sm },
-  pricePart: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: spacing.xs },
+  pricePart: { flex: 1, gap: 2 },
   pricePartValue: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
-  pricePartLabel: { ...type.footnote, color: colors.textMuted, textAlign: 'center' },
-  priceDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.separator },
-  worstCase: { ...type.subhead, color: colors.textMuted, textAlign: 'center', marginTop: spacing.sm },
-  priceNote: { ...type.footnote, color: colors.textFaint, textAlign: 'center', marginTop: spacing.sm },
+  pricePartLabel: { ...type.footnote, color: colors.textMuted },
+  priceDivider: { width: StyleSheet.hairlineWidth, marginRight: spacing.md, backgroundColor: colors.separator },
+  worstCase: { marginTop: spacing.sm },
+  priceNote: { ...type.subhead, color: colors.textMuted },
   step: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -207,20 +206,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.lg,
-    gap: spacing.sm,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.accent,
+    gap: spacing.md,
   },
-  quoteLabel: { ...type.footnote, color: colors.accent, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
+  quoteLabel: { ...type.subhead, color: colors.textMuted, marginBottom: -spacing.sm },
   quote: { ...type.title2, fontWeight: '600', color: colors.text, lineHeight: 30 },
-  share: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-  shareText: { ...type.headline, color: colors.accent },
-  pressed: { opacity: 0.6 },
-  warning: {
-    backgroundColor: statusColors.stop.background,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  warningTitle: { ...type.headline, color: colors.stop },
 });
